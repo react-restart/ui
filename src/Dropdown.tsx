@@ -277,7 +277,7 @@ function Dropdown({
       if (
         isInput &&
         (key === ' ' ||
-          (key !== 'Escape' && fromMenu) ||
+          (key !== 'Escape' && key !== 'Tab' && fromMenu) ||
           (key === 'Escape' && (target as HTMLInputElement).type === 'search'))
       ) {
         return;

@@ -382,6 +382,60 @@ describe('<Dropdown>', () => {
       expect(toggleSpy).not.toHaveBeenCalled();
     });
 
+    it.each(['text', 'search'])(
+      'closes when tabbing from a %s input to a control outside the menu',
+      async (type) => {
+        const user = userEvent.setup();
+        render(
+          <>
+            <Dropdown>
+              <Toggle>Toggle</Toggle>
+              <Menu usePopper={false}>
+                <input type={type} aria-label="Inside" />
+              </Menu>
+            </Dropdown>
+            <input aria-label="Outside" />
+          </>,
+          { container: focusableContainer },
+        );
+
+        await user.click(screen.getByText('Toggle'));
+        await user.click(screen.getByLabelText('Inside'));
+        await user.tab();
+
+        expect(document.activeElement).toEqual(
+          screen.getByLabelText('Outside'),
+        );
+        expect(screen.getByTestId('menu').getAttribute('data-show')).toBe(
+          'false',
+        );
+      },
+    );
+
+    it('keeps the menu open when tabbing from a textarea to another menu control', async () => {
+      const user = userEvent.setup();
+      render(
+        <Dropdown>
+          <Toggle>Toggle</Toggle>
+          <Menu usePopper={false}>
+            <textarea aria-label="First" />
+            <input aria-label="Second" />
+          </Menu>
+        </Dropdown>,
+        { container: focusableContainer },
+      );
+
+      await user.click(screen.getByText('Toggle'));
+      const textarea = screen.getByLabelText<HTMLTextAreaElement>('First');
+      await user.click(textarea);
+      await user.keyboard('some text');
+      expect(textarea.value).toBe('some text');
+      await user.tab();
+
+      expect(document.activeElement).toEqual(screen.getByLabelText('Second'));
+      expect(screen.getByTestId('menu').getAttribute('data-show')).toBe('true');
+    });
+
     it('when open and the key "tab" is pressed the menu is closed and focus is progress to the next focusable element', () => {
       render(
         <div>
