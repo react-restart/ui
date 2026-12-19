@@ -98,4 +98,30 @@ describe('useWaitForDOMRef', () => {
     expect(renderCount).toEqual(2);
     expect(onResolved).toHaveBeenCalledOnce();
   });
+
+  it.each(['ref', 'callback'])(
+    'should follow a replaced node with a stable %s',
+    (kind) => {
+      const container = React.createRef<HTMLDivElement>();
+      const getContainer = () => container.current;
+      const onResolved = vi.fn();
+
+      function Example({ id }: { id: string }) {
+        useWaitForDOMRef(kind === 'ref' ? container : getContainer, onResolved);
+        return <div key={id} ref={container} />;
+      }
+
+      const { rerender } = render(<Example id="a" />);
+      const first = container.current;
+      expect(onResolved).toHaveBeenLastCalledWith(first);
+
+      rerender(<Example id="b" />);
+      expect(container.current).not.toBe(first);
+      expect(onResolved).toHaveBeenCalledTimes(2);
+      expect(onResolved).toHaveBeenLastCalledWith(container.current);
+
+      rerender(<Example id="b" />);
+      expect(onResolved).toHaveBeenCalledTimes(2);
+    },
+  );
 });
