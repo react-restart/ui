@@ -47,12 +47,13 @@ export default function useWaitForDOMRef<
     }
   }, [onResolved, resolvedRef]);
 
+  // A stable ref or callback can point to a different node after a commit.
   useEffect(() => {
     const nextRef = resolveContainerRef(ref);
     if (nextRef !== resolvedRef) {
       setRef(nextRef);
     }
-  }, [ref, resolvedRef]);
+  });
 
   return resolvedRef;
 }
