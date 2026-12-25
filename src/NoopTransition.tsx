@@ -7,20 +7,26 @@ import { getChildRef } from './utils.js';
 function NoopTransition({
   children,
   in: inProp,
+  onEnter,
   onExited,
   mountOnEnter,
   unmountOnExit,
 }: TransitionProps) {
   const ref = useRef(null);
   const hasEnteredRef = useRef(inProp);
+  const isAppearingRef = useRef(!!inProp);
+  const handleEnter = useEventCallback(onEnter);
   const handleExited = useEventCallback(onExited);
 
   useEffect(() => {
-    if (inProp) hasEnteredRef.current = true;
-    else {
-      handleExited(ref.current!);
+    if (inProp) {
+      hasEnteredRef.current = true;
+      handleEnter(ref.current!, isAppearingRef.current);
+    } else {
+      isAppearingRef.current = false;
+      if (hasEnteredRef.current) handleExited(ref.current!);
     }
-  }, [inProp, handleExited]);
+  }, [inProp, handleEnter, handleExited]);
 
   const combinedRef = useMergedRefs(ref, getChildRef(children));
 
