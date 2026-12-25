@@ -1,6 +1,7 @@
 import useMergedRefs from '@restart/hooks/useMergedRefs';
 import useEventCallback from '@restart/hooks/useEventCallback';
 import useIsomorphicEffect from '@restart/hooks/useIsomorphicEffect';
+import useMountEffect from '@restart/hooks/useMountEffect';
 import React, { useRef, cloneElement, useState } from 'react';
 import { TransitionComponent, TransitionProps } from './types';
 import NoopTransition from './NoopTransition';
@@ -80,6 +81,7 @@ export interface ImperativeTransitionProps extends TransitionProps {
 export default function ImperativeTransition({
   children,
   in: inProp,
+  onEnter,
   onExited,
   onEntered,
   transition,
@@ -105,11 +107,18 @@ export default function ImperativeTransition({
         }
       };
 
+      if (options.in) onEnter?.(options.element, options.initial);
+
       Promise.resolve(transition(options)).then(onFinish, (error) => {
         if (!options.in) setExited(true);
         throw error;
       });
     },
+  });
+
+  // Closed before it mounted, so there is no exit to run. NoopTransition reports it the same way.
+  useMountEffect(() => {
+    if (!inProp) onExited?.(null!);
   });
 
   const combinedRef = useMergedRefs(ref, getChildRef(children));
