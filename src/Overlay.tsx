@@ -2,7 +2,7 @@ import * as React from 'react';
 import ReactDOM from 'react-dom';
 import useCallbackRef from '@restart/hooks/useCallbackRef';
 import useMergedRefs from '@restart/hooks/useMergedRefs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import usePopper, {
   type Offset,
   type Placement,
@@ -10,6 +10,7 @@ import usePopper, {
   type UsePopperState,
   type VirtualElement,
 } from './usePopper.js';
+import openOverlays from './openOverlays.js';
 import useRootClose, { type RootCloseOptions } from './useRootClose.js';
 import useWaitForDOMRef, { type DOMContainer } from './useWaitForDOMRef.js';
 import type { TransitionCallbacks, TransitionComponent } from './types.js';
@@ -186,6 +187,22 @@ const Overlay = React.forwardRef<HTMLElement, OverlayProps>(
       disabled: !props.rootClose || props.rootCloseDisabled,
       clickTrigger: props.rootCloseEvent,
     });
+
+    const closesOnEscape =
+      !!props.show &&
+      !!props.rootClose &&
+      !props.rootCloseDisabled &&
+      !!rootElement;
+
+    useEffect(() => {
+      if (!closesOnEscape) return undefined;
+
+      const overlay = {};
+      openOverlays.add(overlay);
+      return () => {
+        openOverlays.delete(overlay);
+      };
+    }, [closesOnEscape]);
 
     if (!mountOverlay) {
       // Don't bother showing anything if we don't have to.

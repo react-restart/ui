@@ -17,6 +17,7 @@ import useWillUnmount from '@restart/hooks/useWillUnmount';
 import usePrevious from '@restart/hooks/usePrevious';
 import useEventCallback from '@restart/hooks/useEventCallback';
 import ModalManager from './ModalManager.js';
+import openOverlays from './openOverlays.js';
 import useWaitForDOMRef, { type DOMContainer } from './useWaitForDOMRef.js';
 import type { TransitionCallbacks, TransitionComponent } from './types.js';
 import useWindow from './useWindow.js';
@@ -303,6 +304,7 @@ const Modal: React.ForwardRefExoticComponent<
     const [exited, setExited] = useState(!show);
     const removeKeydownListenerRef = useRef<(() => void) | null>(null);
     const lastFocusRef = useRef<HTMLElement | null>(null);
+    const overlaysBelowRef = useRef<Set<object>>(new Set());
 
     const focusTrap = useFocusTrap({
       getContainer: () => modal.dialog,
@@ -324,6 +326,7 @@ const Modal: React.ForwardRefExoticComponent<
 
     const handleShow = useEventCallback(() => {
       modal.add();
+      overlaysBelowRef.current = new Set(openOverlays);
 
       removeKeydownListenerRef.current = listen(
         document as any,
@@ -408,6 +411,12 @@ const Modal: React.ForwardRefExoticComponent<
 
     const handleDocumentKeyDown = useEventCallback((e: KeyboardEvent) => {
       if (keyboard && isEscKey(e) && modal.isTopModal()) {
+        // Leave the key to an overlay that was opened on top of this modal
+        const hasOverlayAbove = [...openOverlays].some(
+          (overlay) => !overlaysBelowRef.current.has(overlay),
+        );
+        if (hasOverlayAbove) return;
+
         onEscapeKeyDown?.(e);
 
         if (!e.defaultPrevented) {

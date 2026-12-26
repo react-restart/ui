@@ -133,7 +133,7 @@ describe('useRootClose', () => {
     });
   }
 
-  describe('using keyup event', () => {
+  describe('using keydown event', () => {
     function Wrapper({ children, onRootClose, event: clickTrigger }: any) {
       const ref = useRef<HTMLDivElement>(null);
 
@@ -146,7 +146,7 @@ describe('useRootClose', () => {
       );
     }
 
-    it('should close when escape keyup', () => {
+    it('should close when escape keydown', () => {
       const spy = vi.fn();
       render(
         <Wrapper onRootClose={spy}>
@@ -156,12 +156,12 @@ describe('useRootClose', () => {
 
       expect(spy).toHaveBeenCalledTimes(0);
 
-      fireEvent.keyUp(document.body, { keyCode: escapeKeyCode });
+      fireEvent.keyDown(document.body, { keyCode: escapeKeyCode });
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0].length).to.be.equal(1);
       expect(spy.mock.calls[0][0].keyCode).to.be.equal(escapeKeyCode);
-      expect(spy.mock.calls[0][0].type).to.be.equal('keyup');
+      expect(spy.mock.calls[0][0].type).to.be.equal('keydown');
     });
 
     it('should close when inside another RootCloseWrapper', () => {
@@ -179,14 +179,14 @@ describe('useRootClose', () => {
         </Wrapper>,
       );
 
-      fireEvent.keyUp(document.body, { keyCode: escapeKeyCode });
+      fireEvent.keyDown(document.body, { keyCode: escapeKeyCode });
 
       // TODO: Update to match expectations.
       // expect(outerSpy).to.have.not.been.called;
       expect(innerSpy).toHaveBeenCalledTimes(1);
       expect(innerSpy.mock.calls[0].length).to.be.equal(1);
       expect(innerSpy.mock.calls[0][0].keyCode).to.be.equal(escapeKeyCode);
-      expect(innerSpy.mock.calls[0][0].type).to.be.equal('keyup');
+      expect(innerSpy.mock.calls[0][0].type).to.be.equal('keydown');
     });
   });
 });
