@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, vi, describe, it, beforeEach, afterEach } from 'vitest';
 import Modal, { ModalHandle } from '../src/Modal';
 import { OPEN_DATA_ATTRIBUTE } from '../src/ModalManager';
+import Overlay from '../src/Overlay';
 
 describe('<Modal>', () => {
   let attachTo: HTMLElement;
@@ -270,6 +271,111 @@ describe('<Modal>', () => {
     );
 
     expect(screen.getByText('Message')).toBeTruthy();
+  });
+
+  describe('with an Overlay', () => {
+    function ModalWithOverlay({ onHide, onOverlayHide, ...overlayProps }: any) {
+      const [target, setTarget] = React.useState<HTMLElement | null>(null);
+      const [show, setShow] = React.useState(false);
+
+      return (
+        <Modal show onHide={onHide}>
+          <div>
+            <button type="button" ref={setTarget} onClick={() => setShow(true)}>
+              open
+            </button>
+            <Overlay
+              rootClose
+              {...overlayProps}
+              show={show}
+              target={target}
+              onHide={() => {
+                onOverlayHide();
+                setShow(false);
+              }}
+            >
+              {(props) => (
+                <div {...props} data-testid="overlay">
+                  overlay
+                </div>
+              )}
+            </Overlay>
+          </div>
+        </Modal>
+      );
+    }
+
+    it('should only close the overlay when it was opened from the modal', async () => {
+      const onHide = vi.fn();
+      const onOverlayHide = vi.fn();
+      render(
+        <ModalWithOverlay onHide={onHide} onOverlayHide={onOverlayHide} />,
+      );
+
+      fireEvent.click(screen.getByText('open'));
+      await screen.findByTestId('overlay');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onOverlayHide).toHaveBeenCalledTimes(1);
+      expect(onHide).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByTestId('overlay')).toBeNull());
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onOverlayHide).toHaveBeenCalledTimes(1);
+      expect(onHide).toHaveBeenCalledTimes(1);
+    });
+
+    it('should close the modal when the overlay does not close on escape', async () => {
+      const onHide = vi.fn();
+      const onOverlayHide = vi.fn();
+      render(
+        <ModalWithOverlay
+          onHide={onHide}
+          onOverlayHide={onOverlayHide}
+          rootClose={false}
+        />,
+      );
+
+      fireEvent.click(screen.getByText('open'));
+      await screen.findByTestId('overlay');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onOverlayHide).not.toHaveBeenCalled();
+      expect(onHide).toHaveBeenCalledTimes(1);
+    });
+
+    it('should close the modal when the overlay was opened before it', async () => {
+      const onHide = vi.fn();
+      const target = attachTo;
+
+      function App({ showModal }: { showModal: boolean }) {
+        return (
+          <>
+            <Overlay show rootClose target={target} onHide={() => {}}>
+              {(props) => (
+                <div {...props} data-testid="overlay">
+                  overlay
+                </div>
+              )}
+            </Overlay>
+            <Modal show={showModal} onHide={onHide}>
+              <strong>Message</strong>
+            </Modal>
+          </>
+        );
+      }
+
+      const { rerender } = render(<App showModal={false} />);
+      await screen.findByTestId('overlay');
+      rerender(<App showModal />);
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(onHide).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Focused state', () => {

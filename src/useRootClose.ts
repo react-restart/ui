@@ -37,7 +37,7 @@ function useRootClose(
 
   useClickOutside(ref, onClose, { disabled, clickTrigger });
 
-  const handleKeyUp = useEventCallback((e: KeyboardEvent) => {
+  const handleKeyDown = useEventCallback((e: KeyboardEvent) => {
     if (isEscKey(e)) {
       onClose(e);
     }
@@ -50,19 +50,19 @@ function useRootClose(
 
     let currentEvent = getWindowEvent(doc.defaultView);
 
-    const removeKeyupListener = listen(doc as any, 'keyup', (e) => {
+    const removeKeydownListener = listen(doc as any, 'keydown', (e) => {
       // skip if this event is the same as the one running when we added the handlers
       if (e === currentEvent) {
         currentEvent = undefined;
         return;
       }
-      handleKeyUp(e);
+      handleKeyDown(e);
     });
 
     return () => {
-      removeKeyupListener();
+      removeKeydownListener();
     };
-  }, [ref, disabled, handleKeyUp]);
+  }, [ref, disabled, handleKeyDown]);
 }
 
 export default useRootClose;
