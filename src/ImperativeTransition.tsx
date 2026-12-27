@@ -75,6 +75,7 @@ export interface ImperativeTransitionProps
 export default function ImperativeTransition({
   children,
   in: inProp,
+  onEnter,
   onExited,
   onEntered,
   transition,
@@ -99,6 +100,8 @@ export default function ImperativeTransition({
           onExited?.(options.element);
         }
       };
+
+      if (options.in) onEnter?.(options.element, options.initial);
 
       Promise.resolve(transition(options)).then(onFinish, (error) => {
         if (!options.in) setExited(true);

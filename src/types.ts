@@ -72,7 +72,8 @@ export type SelectCallback = (
 
 export interface TransitionCallbacks {
   /**
-   * Callback fired before the component transitions in
+   * Callback fired before the component transitions in. It is also called without a transition,
+   * but not when the component closes before it is shown.
    */
   onEnter?(node: HTMLElement, isAppearing: boolean): any;
   /**
@@ -92,7 +93,7 @@ export interface TransitionCallbacks {
    */
   onExiting?(node: HTMLElement): any;
   /**
-   * Callback fired after the component finishes transitioning out
+   * Callback fired after the component finishes transitioning out. It is called only after `onEnter`.
    */
   onExited?(node: HTMLElement): any;
 }
