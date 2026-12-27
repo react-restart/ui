@@ -411,6 +411,9 @@ const Modal: React.ForwardRefExoticComponent<
     const removeKeydownListenerRef = useRef<ReturnType<typeof listen> | null>();
 
     const handleHidden: TransitionCallbacks['onExited'] = (...args) => {
+      // A transition also reports a modal that was never shown, which is not an exit.
+      if (exited && (transition || runTransition)) return;
+
       setExited(true);
       onExited?.(...args);
     };
